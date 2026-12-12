@@ -27,7 +27,7 @@ from tkinter import filedialog, messagebox, ttk
 import sigverify
 import ui
 
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 # 서버 번들(nuyeorang-server-portable.zip + manifest.json)을 올려 둔 주소. 끝에 / 없이.
 # 공식 서버가 DATA_DIR/private-bundle 에서 내려줌 (server/privateBundle.js). 번들은 `node scripts/build-portable.mjs` 로 만든다.
 BUNDLE_BASE = os.environ.get("NUY_BUNDLE_BASE", "https://nuyeorang.com/api/private-bundle")
@@ -176,6 +176,15 @@ class Launcher(tk.Tk):
         ui.label(titles, f"런처 v{APP_VERSION}", 9, fg=ui.C["sub"]).pack(anchor="w")
         self.chip = ui.Chip(head)
         self.chip.pack(side="right")
+
+        # 안내: 이 런처(Node.js 직접 실행)는 구형 — 새 설치는 Docker Compose 권장
+        dep = tk.Frame(root, bg=ui.C["yellow_soft"], padx=12, pady=7)
+        dep.pack(fill="x", pady=(10, 0))
+        lb = ui.label(dep, "이 런처는 구형(Deprecated)이에요. 새로 시작한다면 Docker Compose를 권해요 — 격리돼 더 안전해요.  자세히 보기 ›", 9,
+                      fg=ui.C["ink"], bg=ui.C["yellow_soft"], cursor="hand2", justify="left", anchor="w")
+        lb.pack(fill="x")
+        for w in (dep, lb):
+            w.bind("<Button-1>", lambda _e: webbrowser.open("https://github.com/jh-code-works/nuyeorang-launcher#-시작하기-docker-compose"))
 
         # 상태 카드: 주소 + 주요 버튼
         card = ui.Card(root, pad=18)
