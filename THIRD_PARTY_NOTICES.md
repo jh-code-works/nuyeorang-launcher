@@ -1,18 +1,16 @@
 # 제3자 오픈소스 출처 (Third-party notices)
 
-누여랑 사설 서버와 런처는 아래의 오픈소스 소프트웨어·글꼴·자료를 사용해요. 만든 분들께 감사드려요. 각 항목은 **각자의 라이선스**를 따르고, 이 저장소의 [LICENSE](LICENSE)(PolyForm Strict)는 아래 항목에 적용되지 않아요.
+누여랑 사설 서버는 아래의 오픈소스 소프트웨어·글꼴·자료를 사용해요. 만든 분들께 감사드려요. 각 항목은 **각자의 라이선스**를 따르고, 이 저장소의 [LICENSE](LICENSE)(PolyForm Strict)는 아래 항목에 적용되지 않아요.
 화면 쪽 라이브러리·지도 자료·글꼴의 전문은 누여랑 앱의 *설정 → 앱 정보 → 오픈소스 라이선스*(`public/licenses.html`)에 있어요.
 
 > 이 파일은 `scripts/gen-third-party-notices.mjs`가 서버 `package-lock.json`에서 만들어요 (누여랑 서버 v3.12.0 기준).
 
-## 1. 런처 (이 저장소)
+## 1. 설치 도구와 실행 환경
 
 | 구성 요소 | 라이선스 | 어떻게 쓰나 | 출처 |
 |---|---|---|---|
-| Python · tkinter (Tcl/Tk) | PSF-2.0 · Tcl/Tk(BSD 계열) | 런처 화면과 로직 (exe 안에 포함) | https://www.python.org · https://www.tcl.tk |
-| PyInstaller | GPL-2.0-or-later (부트로더 예외 조항) | Windows exe 만들기 — 예외 조항으로 만든 exe는 다른 라이선스로 배포 가능 | https://github.com/pyinstaller/pyinstaller |
-| Node.js | MIT (+ OpenSSL Apache-2.0, V8 BSD-3-Clause 등 내장 구성 요소) | **서버를 실행하는 런타임** — 런처가 nodejs.org에서 내려받아 씀 (포함하지 않음) | https://github.com/nodejs/node · https://nodejs.org |
-| cloudflared | Apache-2.0 | 터널 모드에서만 — Cloudflare 릴리스에서 내려받아 씀 (포함하지 않음) | https://github.com/cloudflare/cloudflared |
+| Node.js | MIT (+ OpenSSL Apache-2.0, V8 BSD-3-Clause 등 내장 구성 요소) | **서버를 실행하는 런타임** — Docker 이미지에 포함 | https://github.com/nodejs/node · https://nodejs.org |
+| cloudflared | Apache-2.0 | 터널 프로필에서만 — Cloudflare 공식 이미지를 받아 씀 (포함하지 않음) | https://github.com/cloudflare/cloudflared |
 | Inter (숫자 글꼴) | SIL OFL 1.1 | 사설 서버 관리자 페이지의 숫자 (서버 번들에 포함) | https://github.com/rsms/inter · https://github.com/fontsource/font-files |
 | Pretendard (글꼴) | SIL OFL 1.1 | 공식 서버 운영자 대시보드 (CDN) | https://github.com/orioncactus/pretendard |
 | Tailscale · Cloudflare Tunnel | (각 서비스 약관) | 외부 접속 안내서에서 설명만 함 — 코드는 포함하지 않음 | https://tailscale.com · https://developers.cloudflare.com |

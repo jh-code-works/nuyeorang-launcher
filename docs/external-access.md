@@ -39,20 +39,18 @@
 1. Cloudflare 대시보드 → **Networking → Tunnels** → **Create a tunnel**.
 2. 이름을 정하고(예: `nuyeorang`) **Create Tunnel**.
 3. 운영체제를 고르면 **설치 명령**이 나와요. 그 명령 안의 `--token` 뒤에 있는 **아주 긴 문자열(`eyJ...`)이 토큰**이에요. 이 토큰만 복사하세요. (**비밀번호처럼 다뤄 주세요** — 남에게 보여 주지 마세요.)
-   - 설치 명령은 직접 실행하지 않아도 돼요. 누여랑 런처가 같은 일을 해 줘요.
+   - 설치 명령은 직접 실행하지 않아도 돼요. Docker(`--profile tunnel`)가 같은 일을 해 줘요.
 
 ### 3단계 — 주소(경로) 연결
 1. 같은 터널 화면의 **Routes** 탭 → **Add route → Published application**.
 2. **Subdomain**에 `trip`처럼 원하는 이름, **Domain**에 내 도메인을 고르면 `trip.example.com`이 돼요.
 3. **Service URL**:
    - Docker(Windows·Linux·NAS): `http://app:3000`
-   - (구형) Windows 런처: `http://localhost:3800`
 4. **Add route**.
 
 ### 4단계 — 누여랑에 넣기
 - **Docker(Windows·Linux·NAS)**: `.env`에 `PUBLIC_URL=https://trip.example.com`, `TUNNEL_TOKEN=토큰`, `TRUST_CF=true`, `APP_BIND=127.0.0.1`을 넣고 프로필 `tunnel`로 올려요 (`docker compose --profile tunnel up -d`). `TRUST_CF=true`여야 Cloudflare가 알려 주는 진짜 접속자 IP·나라로 IP 차단이 정상 동작하고, `APP_BIND=127.0.0.1`은 앱 포트를 이 PC 안으로 닫아 터널로만 들어오게 해요(가장 안전).
 - **Linux `install.sh`**: 질문에서 2번(밖에서도)을 고르고 도메인·토큰 입력.
-- **(구형) Windows 런처**: 접속 방식을 **밖에서도 (Cloudflare)** 로 바꾸고, **내 도메인**과 **터널 토큰**을 넣은 뒤 **설정 저장 → 서버 시작**.
 
 이제 `https://trip.example.com`으로 접속하면 돼요. 가족에게는 이 주소(또는 초대 링크)만 알려 주세요.
 
@@ -60,7 +58,7 @@
 | 증상 | 확인 |
 |---|---|
 | 접속하면 Cloudflare 오류(1033 등) | 서버와 터널이 **켜져 있는지**, 토큰이 맞는지 |
-| 502 / 연결 오류 | **Service URL**이 `http://app:3000`(Docker) / `http://localhost:3800`(구형 Windows 런처)로 정확한지 |
+| 502 / 연결 오류 | **Service URL**이 `http://app:3000`으로 정확한지 |
 | 사진 올리기가 안 돼요 | Cloudflare 무료 플랜은 한 번에 올리는 크기에 제한(약 100MB)이 있어요 |
 | 주소가 안 열려요 | 도메인이 Cloudflare에서 **Active**인지, 방금 만들었다면 몇 분 기다리기 |
 
@@ -88,7 +86,7 @@ Tailscale은 **내 기기들끼리만 연결되는 비공개 네트워크(VPN)**
 
 ### 3단계 — 누여랑 앱에서 연결
 - 누여랑 앱 → **서버 연결** → 주소에 `http://100.x.y.z:3800` (또는 `http://기기이름:3800`).
-- 초대 링크의 주소 기준은 `PUBLIC_URL`이에요. 런처 설정에서 따로 안 바꿔도 접속 자체는 돼요.
+- 초대 링크의 주소 기준은 `PUBLIC_URL`이에요. `.env`에서 따로 안 바꿔도 접속 자체는 돼요.
 - **관리자 페이지**도 Tailscale 주소로 열려요: `http://100.x.y.z:3801` (Tailscale 대역은 "내부망"으로 취급돼요).
 
 ### 팁

@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" width="96" alt="누여랑">
 
-# 누여랑 사설 서버 런처
+# 누여랑 사설 서버
 
 **내 컴퓨터·NAS에서 누여랑 서버를 Docker 한 줄로.**
 가족·친구와 여행 일정을 함께 계획하고 기록하는 *개인 서버*를 가장 쉽게 만드는 방법이에요.
@@ -12,8 +12,6 @@
 ![Docker Compose](https://img.shields.io/badge/Docker%20Compose-standard-2496ED)
 
 [⬇️ 최신 릴리스 받기](../../releases/latest) · [누여랑 공식 사이트](https://nuyeorang.com)
-
-<img src="docs/launcher.png" width="420" alt="누여랑 사설 서버 런처 화면">
 
 </div>
 
@@ -32,8 +30,6 @@
 | 🔒 **격리해서 안전하게** | 서버는 컨테이너 안에서 **일반 사용자·읽기 전용 파일시스템·권한 상승 금지**로 돌아요. 내 PC의 다른 파일에는 닿지 않아요. |
 | 🌐 **밖에서도** | 공유기 포트를 열지 않고 Cloudflare Tunnel로 HTTPS 접속(선택). |
 
-> 🕰️ **Windows 런처(`NuyeorangHostLauncher.exe`, Node.js 직접 실행)는 구형(Deprecated)이에요.** 이미 쓰고 있다면 계속 쓸 수 있지만, 새로 시작한다면 Docker를 권해요. 아래 [구형 Windows 런처](#-구형-windows-런처-deprecated)를 보세요.
-
 ## 🧭 관리자 페이지 (따로 분리돼 있어요)
 
 서버를 운영하는 사람만 쓰는 **별도의 관리자 페이지**가 있어요. 일반 앱 주소(`:3800`)와 다른 포트(`:3801`)에서 열려요.
@@ -45,8 +41,8 @@
 - **기본은 집 내부망에서만** — 같은 와이파이·LAN, Tailscale에서만 열려요. 밖에서도 쓰고 싶으면 관리자 페이지의 *접속 설정*에서 직접 켜요.
 - **호스트만 로그인** — 가장 먼저 가입한 계정만 들어올 수 있어요.
 - **대시보드 · 회원(비밀번호 재설정 코드) · 백업 · 접속 설정 · 보안·소식 · 문의·피드백**
-- **보안·소식** — 이 서버가 쓰는 구성 요소(Node.js·OpenSSL·SQLite·Express·Socket.IO·sharp 등)의 **버전을 한눈에** 보고, 누여랑이 알리는 **보안 권고**에 내 서버가 영향받으면 환경(Windows 런처 / Docker·NAS / Linux)에 맞는 **대응 방법**을 보여 줘요. 공지와 새 버전 소식도 여기서 봐요.
-- **개발자에게 바로 보내기** — 오류·개선 요청·피드백을 관리자 페이지나 런처의 *문의·버그 보내기* 버튼으로 보낼 수 있어요. 진단 정보(버전·OS·최근 로그)는 이메일·IP·경로를 지워서 보내고, 서버 주소·회원 정보는 보내지 않아요.
+- **보안·소식** — 이 서버가 쓰는 구성 요소(Node.js·OpenSSL·SQLite·Express·Socket.IO·sharp 등)의 **버전을 한눈에** 보고, 누여랑이 알리는 **보안 권고**에 내 서버가 영향받으면 환경(Docker·NAS / Linux)에 맞는 **대응 방법**을 보여 줘요. 공지와 새 버전 소식도 여기서 봐요.
+- **개발자에게 바로 보내기** — 오류·개선 요청·피드백을 관리자 페이지의 *문의·피드백*으로 보낼 수 있어요. 진단 정보(버전·OS·최근 로그)는 이메일·IP·경로를 지워서 보내고, 서버 주소·회원 정보는 보내지 않아요.
 
 ## 🚀 시작하기 (Docker Compose)
 
@@ -120,16 +116,6 @@ docker compose pull && docker compose up -d   # 업데이트 (data 폴더는 그
 | 집 안(같은 와이파이)만 | 기본값 | 내부망으로 취급 (밖에서는 못 들어와요) |
 | Windows에서 포트 직접 열기 | — | **구분 불가 · 비추천** |
 
-### 🕰️ 구형 Windows 런처 (Deprecated)
-
-Docker 없이 Node.js를 직접 실행하는 `NuyeorangHostLauncher.exe`예요. **새로 시작한다면 위의 Docker를 권해요.** 이미 쓰고 있는 분은 계속 쓸 수 있고, 포트를 직접 열어야 하는 경우의 대안으로도 남겨 뒀어요(Docker Desktop과 달리 접속자 IP가 그대로 보여요). 다만 이 방식은 서버가 내 계정 권한으로 직접 돌아 격리가 없어요.
-
-1. [릴리스](../../releases/latest)에서 `NuyeorangHostLauncher.exe`를 받아 실행해요.
-2. 이용 안내를 읽고 동의한 뒤, 접속 방식을 고르고 **▶ 서버 시작**.
-3. 처음에는 Node.js와 누여랑 서버를 자동으로 내려받아요(1~2분). 끝나면 **내 서버 열기**, 관리는 **관리자 페이지** 버튼.
-
-> 설치 프로그램이 아니라 **포터블**이에요. 서버와 데이터는 `%LOCALAPPDATA%\NuyeorangHost` 한 폴더에만 생기고, 그 폴더를 지우면 깨끗이 사라져요.
-
 ## 🌐 접속 방식
 
 | 방식 | 언제 | 필요한 것 |
@@ -148,43 +134,18 @@ Docker 없이 Node.js를 직접 실행하는 `NuyeorangHostLauncher.exe`예요. 
 - **Docker로 격리**: 서버는 일반 사용자·읽기 전용 파일시스템·권한 제한이 걸린 컨테이너에서만 돌아요(위 [Docker 기본 보안](#-docker-기본-보안)).
 - **공식 이미지만**: `docker-compose.yml`에 적힌 `ghcr.io/jh-code-works/nuyeorang-private` 에서만 받아요. 누가 보내 준 다른 이미지 주소로 바꾸지 마세요.
 
-- **소스 전부 공개**: 이 저장소의 `docker/`, `linux/install.sh`, (구형) `windows/launcher.py`·`ui.py`·`sigverify.py`가 설치 도구의 전부예요. 몇백 줄이라 직접 읽어 볼 수 있어요.
-- **(구형 Windows 런처) 무엇을, 어디서 받는지 분명해요**
-
-  ```mermaid
-  flowchart LR
-    L[런처] -->|Node.js| N[nodejs.org<br/>SHA-256 확인]
-    L -->|서버 번들 + 서명된 목록| O[nuyeorang.com<br/>공식 서명 + SHA-256 확인]
-    L -.->|터널 모드일 때만| C[Cloudflare cloudflared]
-  ```
-
-- **(구형 Windows 런처) 서버 파일은 공식 서명을 확인해요**: 서버 번들의 목록(`manifest.json`)에는 공식 서명이 붙어 있고, 런처에 들어 있는 공개키로 확인한 **뒤에만** 설치해요. 서명이 없거나 어긋나면 설치를 멈춰요(`windows/sigverify.py`, 표준 라이브러리만 사용).
-- **(구형 Windows 런처) 내가 받은 exe가 이 소스에서 나온 건지 확인할 수 있어요**: 릴리스의 exe는 이 저장소의 GitHub Actions가 소스에서 직접 빌드하고 **빌드 증명(attestation)** 을 붙여요.
-
-  ```powershell
-  # SHA-256 확인
-  (Get-FileHash .\NuyeorangHostLauncher.exe -Algorithm SHA256).Hash.ToLower()   # 릴리스의 SHA256SUMS.txt와 비교
-
-  # 이 저장소의 워크플로로 빌드된 파일인지 확인 (GitHub CLI 필요)
-  gh attestation verify NuyeorangHostLauncher.exe -R jh-code-works/nuyeorang-launcher
-  ```
-
-- **정말 마음이 안 놓이면**: 소스를 읽고, 위처럼 해시·증명을 확인한 다음, 별도 PC나 가상 머신에서 먼저 써 보세요.
-
-<details>
-<summary><b>Windows가 "알 수 없는 게시자" 경고를 띄워요 (SmartScreen)</b></summary>
-
-코드 서명 인증서가 없는 새 프로그램은 처음에 이런 경고가 떠요. 위의 SHA-256·빌드 증명으로 확인했다면 **추가 정보 → 실행**을 눌러 진행하세요. 확인되지 않은 곳에서 받은 파일은 실행하지 마세요.
-</details>
+- **소스 공개**: 이 저장소의 `docker/`와 `linux/install.sh`가 설치 도구의 전부예요. 몇십 줄이라 직접 읽어 볼 수 있어요.
+- **이미지 출처가 분명해요**: 이미지는 `ghcr.io/jh-code-works/nuyeorang-private`에서만 받고, 서버 코드는 공식 서명(ECDSA)이 붙은 빌드예요. 서명이 어긋나면 누여랑 앱이 "연결한 서버를 확인해 주세요"라고 알려 줘요.
+- **정말 마음이 안 놓이면**: 소스를 읽고, 별도 PC나 가상 머신에서 먼저 써 보세요.
 
 ## 💾 데이터와 백업
 
-- 여행 기록·사진·암호화 키가 모두 **`data` 폴더**에 있어요. 이 폴더만 백업하면 돼요 (`data` 폴더 복사 / 리눅스 `nuyeorang.sh backup` / 구형 런처의 **백업(zip)** 버튼).
+- 여행 기록·사진·암호화 키가 모두 **`data` 폴더**에 있어요. 이 폴더만 백업하면 돼요 (`data` 폴더 복사 / 리눅스 `nuyeorang.sh backup`).
 - `data/secret.key`는 암호화 키예요. 잃어버리면 암호화된 설정을 읽을 수 없으니 **다른 곳에도 보관**하세요. 백업 파일에는 멤버 개인정보가 들어 있어요.
 
 ## 📊 익명 설치 통계
 
-몇 개의 사설 서버가 설치됐는지 세기 위해 서버가 하루 한 번 **무작위 설치 ID · 서버 버전 · OS 종류**만 누여랑에 보내요. 서버 주소, 접속자 IP, 회원, 여행 내용은 보내지 않아요. `.env`에 `TELEMETRY=off`로 끌 수 있어요(구형 Windows 런처는 설정의 체크).
+몇 개의 사설 서버가 설치됐는지 세기 위해 서버가 하루 한 번 **무작위 설치 ID · 서버 버전 · OS 종류**만 누여랑에 보내요. 서버 주소, 접속자 IP, 회원, 여행 내용은 보내지 않아요. `.env`에 `TELEMETRY=off`로 끌 수 있어요.
 
 ## 🔔 공지·보안 알림 받기
 
@@ -195,7 +156,7 @@ Docker 없이 Node.js를 직접 실행하는 `NuyeorangHostLauncher.exe`예요. 
 - **Node.js 서버**예요 (Node.js 24 + Express·Socket.IO)를 **Docker 이미지**로 배포해요. **PHP·Apache·nginx는 쓰지 않아요.**
 - 데이터는 Node.js에 내장된 **SQLite 파일 하나**(`data/app.db`)에 저장돼요. 별도 데이터베이스 서버를 설치하지 않아요.
 - 그 밖에 사진 처리(sharp), 메일(nodemailer) 같은 라이브러리를 써요. 버전은 관리자 페이지 *보안·소식*에서 볼 수 있어요.
-- Docker 이미지는 Node.js·서버를 함께 담고 있어서, **이미지를 받아 다시 올리면** 둘이 같이 최신이 돼요(`docker compose pull && docker compose up -d`). 구형 Windows 런처는 Node.js를 포터블로 받아 쓰고 **업데이트** 버튼이 둘을 함께 올려요.
+- Docker 이미지는 Node.js·서버를 함께 담고 있어서, **이미지를 받아 다시 올리면** 둘이 같이 최신이 돼요(`docker compose pull && docker compose up -d`).
 
 ## 🙏 사용한 오픈소스
 
@@ -208,7 +169,6 @@ Docker 없이 Node.js를 직접 실행하는 `NuyeorangHostLauncher.exe`예요. 
 | 사진 처리 | [sharp](https://github.com/lovell/sharp) (Apache-2.0, libvips LGPL-3.0+) |
 | 그 밖의 라이브러리 | [nodemailer](https://github.com/nodemailer/nodemailer) · [node-postgres](https://github.com/brianc/node-postgres) · [yaml](https://github.com/eemeli/yaml) · [proxy-addr](https://github.com/jshttp/proxy-addr) · [AWS SDK for JS](https://github.com/aws/aws-sdk-js-v3) |
 | 터널(선택) | [cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0) |
-| 런처 빌드 | [PyInstaller](https://github.com/pyinstaller/pyinstaller) · Python · tkinter |
 | 글꼴 | [Inter](https://github.com/rsms/inter) (관리자 페이지 숫자, SIL OFL) · [Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL) |
 
 간접 의존성까지의 **전체 목록과 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)** 에 있어요. 화면·지도·글꼴 자료(MapLibre, Leaflet, OpenStreetMap 등)의 표기는 누여랑 앱의 *설정 → 앱 정보 → 오픈소스 라이선스*에서 볼 수 있어요.
@@ -217,7 +177,7 @@ Docker 없이 Node.js를 직접 실행하는 `NuyeorangHostLauncher.exe`예요. 
 
 **비상업적 용도로만** 쓸 수 있어요 — 가족·친구 모임 같은 개인 사용은 괜찮아요.
 
-- ✅ 개인·비상업적 목적으로 이 런처를 쓰는 것
+- ✅ 개인·비상업적 목적으로 이 서버를 쓰는 것
 - ❌ 상업적 사용 (유료 서비스, 광고 수익, 호스팅 대행 등)
 - ❌ 소스를 고쳐 쓰거나 파생물을 만들거나 다시 배포하는 것
 
@@ -248,11 +208,6 @@ Docker Desktop(WSL2)은 직접 들어온 접속을 모두 <code>172.x.0.1</code>
 </details>
 
 <details>
-<summary>예전 Windows 런처는 어떻게 되나요?</summary>
-구형(Deprecated)이에요. 이미 쓰고 있다면 계속 쓸 수 있어요. Docker로 옮기려면 <code>data</code> 폴더(<code>%LOCALAPPDATA%\NuyeorangHost\data</code>)를 <code>docker/data</code>로 복사하고 <code>docker compose up -d</code> 하면 돼요. 옮기기 전에 <code>data</code> 폴더를 꼭 백업하세요.
-</details>
-
-<details>
 <summary>왜 Node.js를 쓰나요?</summary>
 누여랑 서버가 처음부터 Node.js(Express + Socket.IO)로 만들어졌어요. 여러 사람이 동시에 일정을 고치는 <b>실시간 기능</b>에 잘 맞고, SQLite가 내장돼 있어 <b>별도 DB 설치가 필요 없고</b>, 가볍게(NAS 메모리 512MB에서도) 돌아가요. Node.js 자체의 보안 업데이트는 Docker 이미지 업데이트로 함께 받고, 관리자 페이지의 <i>보안·소식</i>에서 구성 요소 버전을 확인할 수 있어요.
 </details>
@@ -264,28 +219,13 @@ Docker Desktop(WSL2)은 직접 들어온 접속을 모두 <code>172.x.0.1</code>
 
 <details>
 <summary>서버가 바로 꺼져요</summary>
-Docker는 <code>docker compose logs -f app</code>(리눅스는 <code>nuyeorang.sh logs</code>), 구형 Windows 런처는 <code>%LOCALAPPDATA%\NuyeorangHost\logs\node.log</code>를 확인하세요.
+Docker는 <code>docker compose logs -f app</code>(리눅스는 <code>nuyeorang.sh logs</code>)를 확인하세요.
 </details>
 
 <details>
 <summary>업데이트는 어떻게 하나요?</summary>
-모두 <code>docker compose pull && docker compose up -d</code>예요(리눅스는 <code>nuyeorang.sh update</code>, 구형 Windows 런처는 <b>업데이트</b> 버튼). <code>data</code> 폴더는 그대로 유지돼요.
+모두 <code>docker compose pull && docker compose up -d</code>예요(리눅스는 <code>nuyeorang.sh update</code>). <code>data</code> 폴더는 그대로 유지돼요.
 </details>
-
-<details>
-<summary>인터넷이 없는 곳에서 설치하고 싶어요</summary>
-런처의 <b>서버 파일 직접 선택</b>으로 <code>nuyeorang-server-portable.zip</code>을 고르면 돼요. (직접 고른 파일은 서명 확인 없이 설치되니, 믿을 수 있는 곳에서 받은 파일만 쓰세요.)
-</details>
-
-## 🛠️ 소스에서 빌드하기 (구형 Windows 런처)
-
-```powershell
-pip install pyinstaller
-cd windows
-python -m PyInstaller --clean -y --onefile --windowed --name NuyeorangHostLauncher --icon icon.ico launcher.py
-```
-
-릴리스 exe는 `.github/workflows/release.yml` 이 같은 방식으로 빌드해요. (파이썬 표준 라이브러리만 쓰고, 외부 패키지는 필요 없어요.)
 
 ---
 
