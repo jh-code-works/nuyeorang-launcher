@@ -19,7 +19,8 @@ services:
       - PUBLIC_URL=${PUBLIC_URL:-}      # 초대 링크에 들어갈 주소
       - ALLOW_SIGNUP=${ALLOW_SIGNUP:-false}
       - TRUST_CF=${TRUST_CF:-false}     # Cloudflare Tunnel을 쓰면 true (방문자 실제 IP 인식)
-      - ADMIN_PORT=3801                 # 관리자 페이지 (컨테이너 안 포트, 밖으로는 위 ADMIN_PORT)
+      - ADMIN_PORT=3801
+      - NUY_RUNTIME=docker             # 관리자 페이지가 환경에 맞는 보안 대응 방법을 보여 줌                 # 관리자 페이지 (컨테이너 안 포트, 밖으로는 위 ADMIN_PORT)
       - TELEMETRY=${TELEMETRY:-on}      # 익명 설치 통계(설치 ID·버전·OS만). 끄려면 off
     volumes:
       - ./data:/data                    # 여행 기록·사진·암호화 키 (이 폴더만 백업)

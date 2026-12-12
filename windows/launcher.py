@@ -27,7 +27,7 @@ from tkinter import filedialog, messagebox, ttk
 import sigverify
 import ui
 
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.2.0"
 # 서버 번들(nuyeorang-server-portable.zip + manifest.json)을 올려 둔 주소. 끝에 / 없이.
 # 공식 서버가 DATA_DIR/private-bundle 에서 내려줌 (server/privateBundle.js). 번들은 `node scripts/build-portable.mjs` 로 만든다.
 BUNDLE_BASE = os.environ.get("NUY_BUNDLE_BASE", "https://nuyeorang.com/api/private-bundle")
@@ -538,7 +538,7 @@ class Launcher(tk.Tk):
                    ALLOW_SIGNUP="true" if self.cfg["allow_signup"] else "false",
                    TRUST_CF="true" if tunnel else "false",
                    TELEMETRY="on" if self.cfg.get("telemetry", True) else "off",
-                   ADMIN_PORT=str(port + 1))
+                   ADMIN_PORT=str(port + 1), NUY_RUNTIME="windows-launcher")
         self.log(f"서버를 시작해요 (포트 {port})…")
         self.spawn("node", [NODE_EXE, "--disable-warning=ExperimentalWarning", "server/index.js"], APP_DIR, env)
         for _ in range(40):
@@ -593,16 +593,42 @@ class Launcher(tk.Tk):
         if was:
             self.do_start()
 
+    def node_version(self):
+        """설치된 Node.js 버전 (예: 24.11.1). 없으면 ''"""
+        try:
+            out = subprocess.run([NODE_EXE, "--version"], capture_output=True, text=True, timeout=10, creationflags=NO_WINDOW).stdout
+            return out.strip().lstrip("v")
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    def latest_node(self):
+        """nodejs.org 의 최신 24 LTS 버전 (예: 24.12.0). 확인 못 하면 ''"""
+        try:
+            m = re.search(r"node-v([\d.]+)-win-x64\.zip", http_get(NODE_SHASUMS).decode())
+            return m.group(1) if m else ""
+        except Exception:  # noqa: BLE001
+            return ""
+
     def do_update(self):
+        """서버 파일과 Node.js 를 함께 최신으로 (보안 업데이트가 Node.js 쪽에 있을 때도 이 버튼 하나로)"""
         manifest = fetch_manifest()
         cur = self.app_version()
-        if manifest.get("app_version") == cur:
-            self.log(f"이미 최신이에요 (v{cur}).")
+        server_new = manifest.get("app_version") != cur
+        have_node, last_node = self.node_version(), self.latest_node()
+        node_new = bool(have_node and last_node and tuple(map(int, last_node.split("."))) > tuple(map(int, have_node.split("."))))
+        if not server_new and not node_new:
+            self.log(f"이미 최신이에요 (서버 v{cur}, Node.js v{have_node}).")
             return
-        self.log(f"새 버전 v{manifest.get('app_version')} 발견 (현재 v{cur or '없음'}) — 업데이트해요.")
+        if server_new:
+            self.log(f"새 서버 v{manifest.get('app_version')} 발견 (현재 v{cur or '없음'}).")
+        if node_new:
+            self.log(f"새 Node.js v{last_node} 발견 (현재 v{have_node}) — 보안 업데이트가 포함될 수 있어요.")
         was = self.running()
         self.do_stop()
-        self.install_bundle()
+        if node_new:
+            self.install_node()
+        if server_new:
+            self.install_bundle()
         if was:
             self.do_start()
 
