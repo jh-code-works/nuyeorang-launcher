@@ -22,7 +22,7 @@
 
 ---
 
-## ☁️ Cloudflare Tunnel (런처가 바로 지원해요)
+## ☁️ Cloudflare Tunnel (Docker `--profile tunnel`, 가장 권장)
 
 공유기 포트를 열지 않고, 내 서버에서 Cloudflare로 **바깥쪽으로 연결**을 만들어 `https://내도메인`으로 접속되게 해요. HTTPS 인증서도 Cloudflare가 처리해 줘요.
 
@@ -45,14 +45,14 @@
 1. 같은 터널 화면의 **Routes** 탭 → **Add route → Published application**.
 2. **Subdomain**에 `trip`처럼 원하는 이름, **Domain**에 내 도메인을 고르면 `trip.example.com`이 돼요.
 3. **Service URL**:
-   - Windows 런처: `http://localhost:3800`
-   - Docker(Linux·NAS): `http://app:3000`
+   - Docker(Windows·Linux·NAS): `http://app:3000`
+   - (구형) Windows 런처: `http://localhost:3800`
 4. **Add route**.
 
 ### 4단계 — 누여랑에 넣기
-- **Windows 런처**: 접속 방식을 **밖에서도 (Cloudflare)** 로 바꾸고, **내 도메인**(`trip.example.com`)과 **터널 토큰**을 넣은 뒤 **설정 저장 → 서버 시작**.
+- **Docker(Windows·Linux·NAS)**: `.env`에 `PUBLIC_URL=https://trip.example.com`, `TUNNEL_TOKEN=토큰`, `TRUST_CF=true`, `APP_BIND=127.0.0.1`을 넣고 프로필 `tunnel`로 올려요 (`docker compose --profile tunnel up -d`). `TRUST_CF=true`여야 Cloudflare가 알려 주는 진짜 접속자 IP·나라로 IP 차단이 정상 동작하고, `APP_BIND=127.0.0.1`은 앱 포트를 이 PC 안으로 닫아 터널로만 들어오게 해요(가장 안전).
 - **Linux `install.sh`**: 질문에서 2번(밖에서도)을 고르고 도메인·토큰 입력.
-- **NAS(Docker)**: `.env`에 `TRUST_CF=true`, `TUNNEL_TOKEN=토큰`, `PUBLIC_URL=https://trip.example.com`을 넣고 프로필 `tunnel`로 올려요 (`docker compose --profile tunnel up -d`).
+- **(구형) Windows 런처**: 접속 방식을 **밖에서도 (Cloudflare)** 로 바꾸고, **내 도메인**과 **터널 토큰**을 넣은 뒤 **설정 저장 → 서버 시작**.
 
 이제 `https://trip.example.com`으로 접속하면 돼요. 가족에게는 이 주소(또는 초대 링크)만 알려 주세요.
 
@@ -60,7 +60,7 @@
 | 증상 | 확인 |
 |---|---|
 | 접속하면 Cloudflare 오류(1033 등) | 서버와 터널이 **켜져 있는지**, 토큰이 맞는지 |
-| 502 / 연결 오류 | **Service URL**이 `http://localhost:3800`(Windows) / `http://app:3000`(Docker)로 정확한지 |
+| 502 / 연결 오류 | **Service URL**이 `http://app:3000`(Docker) / `http://localhost:3800`(구형 Windows 런처)로 정확한지 |
 | 사진 올리기가 안 돼요 | Cloudflare 무료 플랜은 한 번에 올리는 크기에 제한(약 100MB)이 있어요 |
 | 주소가 안 열려요 | 도메인이 Cloudflare에서 **Active**인지, 방금 만들었다면 몇 분 기다리기 |
 
@@ -116,7 +116,7 @@ tailscale funnel --bg 3800
 
 | 방법 | 설명 | 참고 |
 |---|---|---|
-| **포트포워딩 + DDNS + HTTPS** | 공유기에서 80·443 포트를 서버로 연결하고, DuckDNS·공유기 DDNS 같은 무료 주소로 접속. Caddy 같은 프록시가 HTTPS 처리 | 공유기 설정과 보안 지식이 필요해요. 자세한 순서는 누여랑 공식 카페의 *호스트 서버 구축방법* 게시판(무료 도메인·HTTPS 설명 포함)을 참고하세요 |
+| **포트포워딩 + DDNS + HTTPS** | ⚠️ **Windows Docker Desktop에서는 비추천** — 접속자 IP가 모두 내부 주소로 보여 IP 차단이 무력해져요(Linux·NAS는 괜찮아요). 공유기에서 80·443 포트를 서버로 연결하고, DuckDNS·공유기 DDNS 같은 무료 주소로 접속. Caddy 같은 프록시가 HTTPS 처리 | 공유기 설정과 보안 지식이 필요해요. 자세한 순서는 누여랑 공식 카페의 *호스트 서버 구축방법* 게시판(무료 도메인·HTTPS 설명 포함)을 참고하세요 |
 | **ZeroTier** | Tailscale과 비슷한 가상 사설망. 접속하는 기기마다 앱 설치 | 구성이 조금 더 수동적이에요 |
 | **WireGuard / 공유기 내장 VPN** | 공유기(ipTIME·ASUS 등)나 직접 만든 VPN 서버로 집 네트워크에 접속 | 한 번 설정해 두면 집 안과 똑같이 쓸 수 있어요 |
 | **임시 터널 (ngrok · localtunnel · Cloudflare 임시 터널)** | 설정 없이 잠깐 공개 주소를 받는 방법 | 주소가 자주 바뀌어서 **상시 운영에는 비추천**이에요 |
@@ -128,7 +128,8 @@ tailscale funnel --bg 3800
 
 - **관리자 페이지(`:3801`)는 집 안(또는 Tailscale)에서만** 쓰세요. 외부 접속을 켜야 한다면 호스트 비밀번호를 길고 고유하게.
 - 외부에 열 땐 **회원가입을 초대받은 사람만**으로 두세요 (기본값).
-- 서버를 **자주 업데이트**하세요 (런처의 업데이트 버튼).
+- 서버를 **자주 업데이트**하세요 (`docker compose pull && docker compose up -d`).
+- **포트를 직접 열지 마세요.** 열어야 한다면 80·443만 열고 3800·3801은 절대 열지 마세요. NAS 역방향 프록시를 쓰면 `.env`에 `TRUST_PROXY=172.30.77.1`을 넣고, 관리자 페이지에서 접속 IP가 진짜로 보이는지 확인하세요.
 - 데이터 **백업**을 정기적으로, 서버 밖에도 보관하세요.
 - 외부에 연 서버의 책임(개인정보 보관·삭제, 보안, 요금·약관)은 **운영자 본인**에게 있어요.
 

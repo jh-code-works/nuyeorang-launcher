@@ -1,32 +1,70 @@
-# 누여랑 사설 서버 (Linux·Synology·기타 NAS 공통)
-# 설정은 같은 폴더의 .env 에서 바꿉니다. (.env.example 을 복사해서 .env 로)
+# 누여랑 사설 서버 — Docker Compose 표준 구성 (Windows Docker Desktop · Linux · Synology 등 NAS 공통)
+# 완성된 이미지를 그대로 내려받아 실행합니다. 소스 빌드가 필요 없어요.
+# 설정은 같은 폴더의 .env 파일에서 바꿉니다 (.env.example 을 복사해서 이름을 .env 로).
+#
 #   시작/업데이트 : docker compose pull && docker compose up -d
-#   밖에서도 쓰기(Cloudflare Tunnel) : docker compose --profile tunnel up -d
-name: nuyeorang
+#   밖에서도 접속 : docker compose --profile tunnel up -d     (Cloudflare Tunnel — 권장, 공유기 포트를 열지 않아요)
+#   도메인 HTTPS  : docker compose --profile https up -d      (Caddy 자동 인증서, 공유기에서 80·443 필요)
+#   NAS(시놀로지) : Container Manager > 프로젝트 > 이 폴더 선택 (업데이트는 '이미지 > 받기' 후 프로젝트 재시작)
+#
+# 🔒 보안 기본값
+#   - 서버는 일반 사용자(node)로 실행 (시작할 때만 data 폴더 권한을 맞추고 권한을 낮춰요)
+#   - 모든 권한(capability)을 버리고 꼭 필요한 3개만, 권한 상승 금지(no-new-privileges), 읽기 전용 파일시스템(/tmp 만 쓰기)
+#   - 마운트는 ./data 하나뿐 — 이 폴더만 백업하면 돼요
+#   - 관리자 페이지(3801)는 기본으로 '이 컴퓨터에서만' 열려요 (.env 의 ADMIN_BIND 로 바꿀 수 있어요)
+#
+# 🌐 접속자 IP (해외·IP 차단, 로그인 실패 잠금, 관리자 내부망 검사가 쓰는 값)
+#   Docker 는 환경에 따라 접속자의 진짜 IP 를 가려요. 특히 Windows Docker Desktop 은 직접 접속을 모두 172.x.0.1 로 보여 줘요.
+#   그래서 TRUST_PROXY 를 아래 고정 IP(터널·Caddy 컨테이너)로만 좁혀 두었어요 — 그 밖의 접속이 헤더를 위조해 내부망·허용 국가인 척할 수 없어요.
+#   · 터널을 쓰면 .env 에 TRUST_CF=true → Cloudflare 가 알려 주는 진짜 IP·국가로 차단이 정상 동작해요.
+#   · 집 밖에서 접속하게 할 때 공유기 포트를 직접 열지 마세요 (Windows 에서는 IP 를 구분할 수 없어 보안 기능이 무력해져요).
+#   · Linux·NAS 에서 호스트의 역방향 프록시(DSM 등)를 쓰면 .env 에 TRUST_PROXY=172.30.77.1 (프록시가 알려 주는 접속자 IP 를 믿게). 설정 뒤 관리자 '보안 센터'에서 접속 IP 가 진짜로 보이는지 꼭 확인하세요.
+name: jjakkung   # 예전 호스트 키트와 같은 프로젝트 이름 (이미 쓰던 분이 그대로 업데이트할 수 있게)
 services:
   app:
     image: ghcr.io/jh-code-works/nuyeorang-private:latest   # 사설 서버 전용 공개 이미지
     container_name: nuyeorang
     restart: unless-stopped
-    pull_policy: always
-    mem_limit: 512m
+    pull_policy: always              # up -d 할 때 최신 이미지를 자동으로 확인
+    init: true                       # 좀비 프로세스 정리
     ports:
-      - "${APP_PORT:-3800}:3000"       # 집 안 접속: http://서버IP:3800
-      - "${ADMIN_PORT:-3801}:3801"     # 관리자 페이지: http://서버IP:3801 (기본은 집 내부망에서만 열려요)
+      - "${APP_BIND:-0.0.0.0}:${APP_PORT:-3800}:3000"       # 앱 (집 안 접속: http://서버IP:3800)
+      - "${ADMIN_BIND:-127.0.0.1}:${ADMIN_PORT:-3801}:3801" # 관리자 페이지 (기본: 이 컴퓨터에서만)
     environment:
       - TZ=Asia/Seoul
-      - NODE_OPTIONS=--max-old-space-size=384
-      - PUBLIC_URL=${PUBLIC_URL:-}      # 초대 링크에 들어갈 주소
+      - NUY_DROP_PRIVS=1             # 일반 사용자(node)로 낮춰 실행
+      - NUY_RUNTIME=docker           # 관리자 페이지가 환경에 맞는 보안 대응 방법을 보여 줌
+      - PUBLIC_URL=${PUBLIC_URL:-}   # 초대 링크에 들어갈 주소 (예: https://trip.example.com)
       - ALLOW_SIGNUP=${ALLOW_SIGNUP:-false}
-      - TRUST_CF=${TRUST_CF:-false}     # Cloudflare Tunnel을 쓰면 true (방문자 실제 IP 인식)
+      - NOMINATIM_EMAIL=${NOMINATIM_EMAIL:-}
       - ADMIN_PORT=3801
-      - NUY_RUNTIME=docker             # 관리자 페이지가 환경에 맞는 보안 대응 방법을 보여 줌                 # 관리자 페이지 (컨테이너 안 포트, 밖으로는 위 ADMIN_PORT)
-      - TELEMETRY=${TELEMETRY:-on}      # 익명 설치 통계(설치 ID·버전·OS만). 끄려면 off
+      - TRUST_PROXY=${TRUST_PROXY:-172.30.77.20,172.30.77.30}   # 믿는 프록시 = tunnel·https 컨테이너의 고정 IP 만
+      - TRUST_CF=${TRUST_CF:-false}                             # Cloudflare Tunnel 을 쓰면 true
+      - TELEMETRY=${TELEMETRY:-on}       # 익명 설치 통계(설치 ID·버전·OS만). 끄려면 .env 에 TELEMETRY=off
+      - NOTICE_FEED=${NOTICE_FEED:-on}   # 공식 보안 권고·공지 받기. 끄려면 off
     volumes:
-      - ./data:/data                    # 여행 기록·사진·암호화 키 (이 폴더만 백업)
+      - ./data:/data                 # 여행 기록·사진 (이 폴더만 백업하면 됨)
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID]  # 시작할 때 data 폴더 권한을 맞추고 일반 사용자로 낮추는 데만 필요
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks:
+      default:
+        ipv4_address: 172.30.77.10
 
-  # 밖에서도 쓰기: 공유기 포트 개방 없이 Cloudflare가 HTTPS로 연결해 줌
-  # Cloudflare Zero Trust → Tunnels 에서 Public hostname 의 서비스 주소를 http://app:3000 으로 지정
+  # ☁️ Cloudflare Tunnel — 공유기 포트를 열지 않고 https://내도메인 으로 접속 (밖에서 쓸 때 권장)
+  #   Cloudflare 대시보드의 Routes 에서 서비스 주소를  http://app:3000  으로 지정하고, .env 에 TUNNEL_TOKEN·TRUST_CF=true
   tunnel:
     profiles: ["tunnel"]
     image: cloudflare/cloudflared:latest
@@ -36,11 +74,67 @@ services:
     environment:
       - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}
     depends_on: [app]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      default:
+        ipv4_address: 172.30.77.20
 
-# 시놀로지: 방화벽이 컨테이너의 외부 통신을 172.16.0.0/12 대역에서만 허용하는 경우가 있어요.
-# 지도 검색·경로가 안 되면 아래 주석을 풀어 주세요.
-# networks:
-#   default:
-#     ipam:
-#       config:
-#         - subnet: 172.16.89.0/24
+  # 🔎 (선택) 무료 내장 OCR — 영수증·예약 확인서 글자 읽기 (한국어, 메모리 약 300~600MB)
+  #   켜기: docker compose --profile ocr up -d → 누여랑 설정 → 서버 관리 → OCR 방식에서 '무료 내장 OCR'
+  nuyeorang-ocr:
+    profiles: ["ocr"]
+    image: ghcr.io/jh-code-works/nuyeorang-ocr:latest
+    pull_policy: always
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: "1.5"          # CPU 상한 (저사양 NAS에서 웹 서버가 버벅이지 않게)
+
+  # 🔐 도메인으로 HTTPS 접속 (공유기에서 80, 443 포트를 이 서버로 넘겨야 함 — 접속자 IP 를 구분할 수 있는 Linux·NAS 에서만 권장)
+  https:
+    profiles: ["https"]
+    image: caddy:2.8.4-alpine
+    container_name: jjakkung-https
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:-}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data            # 인증서 보관
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]       # 80·443 포트를 여는 데만 필요
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      default:
+        ipv4_address: 172.30.77.30
+
+  # 🦆 DuckDNS 무료 도메인 쓸 때만: 5분마다 집의 현재 IP를 DuckDNS에 알려 줌
+  duckdns:
+    profiles: ["duckdns"]
+    image: curlimages/curl:8.10.1
+    container_name: jjakkung-duckdns
+    restart: unless-stopped
+    environment:
+      - DUCKDNS_SUBDOMAIN=${DUCKDNS_SUBDOMAIN:-}
+      - DUCKDNS_TOKEN=${DUCKDNS_TOKEN:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - 'while true; do echo "$$(date) $$(curl -fsS "https://www.duckdns.org/update?domains=$${DUCKDNS_SUBDOMAIN}&token=$${DUCKDNS_TOKEN}&ip=")"; sleep 300; done'
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+# 고정 IP 를 쓰는 전용 네트워크 (Synology 방화벽은 컨테이너의 외부 통신을 172.16.0.0/12 대역에서만 허용하는데 아래 대역은 그 안이에요).
+# 다른 곳과 겹치면 세 곳(subnet·ipv4_address·TRUST_PROXY)을 같이 바꾸세요.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.77.0/24

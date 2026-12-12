@@ -46,23 +46,32 @@ PORT="$(ask '접속 포트' 3800)"
 SIGNUP="$(ask '누구나 가입 허용? (초대받은 사람만이면 false)' false)"
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"; IP="${IP:-localhost}"
 TOKEN=""; TRUST=false; PUBLIC="http://$IP:$PORT"
+APP_BIND=0.0.0.0     # 같은 와이파이의 폰·PC 가 접속할 수 있게
+ADMIN_BIND=127.0.0.1 # 관리자 페이지는 기본으로 이 서버 컴퓨터에서만
+if [ "$(ask '관리자 페이지를 같은 와이파이의 다른 기기에서도 열까요? (보안상 기본은 이 컴퓨터만: no)' no)" = "yes" ]; then ADMIN_BIND=0.0.0.0; fi
 if [ "$MODE" = "2" ]; then
   DOMAIN="$(ask '내 도메인 (예: trip.example.com)')"
   TOKEN="$(ask 'Cloudflare 터널 토큰')"
   [ -n "$DOMAIN" ] && [ -n "$TOKEN" ] || { echo "도메인과 토큰이 필요해요."; exit 1; }
   PUBLIC="https://$DOMAIN"; TRUST=true
+  APP_BIND=127.0.0.1   # 터널로만 들어오게: 앱 포트를 이 컴퓨터 안으로 닫아 접속자 IP 를 터널이 알려 주는 값으로만 판단 (해외·IP 차단 정상 동작)
 fi
 
-# 3) 파일 만들기
+# 3) 파일 만들기 (docker/ 의 표준 구성: 일반 사용자 실행·권한 최소화·읽기 전용·신뢰 프록시 고정)
 mkdir -p "$DIR/data"
 cp "$COMPOSE_SRC" "$DIR/docker-compose.yml"
+[ -f "$SRC/../docker/Caddyfile" ] && cp "$SRC/../docker/Caddyfile" "$DIR/Caddyfile"
 umask 077
 cat > "$DIR/.env" <<ENV
 APP_PORT=$PORT
+APP_BIND=$APP_BIND
+ADMIN_PORT=3801
+ADMIN_BIND=$ADMIN_BIND
 PUBLIC_URL=$PUBLIC
 ALLOW_SIGNUP=$SIGNUP
 TRUST_CF=$TRUST
 TELEMETRY=on
+NOTICE_FEED=on
 TUNNEL_TOKEN=$TOKEN
 ENV
 PROFILE=""; [ "$MODE" = "2" ] && PROFILE="--profile tunnel"
@@ -89,7 +98,7 @@ for _ in $(seq 1 30); do
   curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 1
 done
 say "✅ 완료"
-echo "관리자 페이지(집 내부망 전용): http://$IP:3801"
+if [ "$ADMIN_BIND" = "0.0.0.0" ]; then echo "관리자 페이지(집 내부망): http://$IP:3801"; else echo "관리자 페이지(이 컴퓨터에서만): http://localhost:3801"; fi
 echo "접속 주소: $PUBLIC   (이 컴퓨터에서는 http://localhost:$PORT)"
 echo "처음 가입한 계정이 호스트(관리자)가 돼요."
 echo "관리: $DIR/nuyeorang.sh start|stop|update|backup|logs|status"

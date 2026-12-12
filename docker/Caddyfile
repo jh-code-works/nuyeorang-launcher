@@ -1,0 +1,5 @@
+# 누여랑 HTTPS 연결: DOMAIN(.env)으로 들어온 요청을 앱으로 넘기고, 인증서는 자동 발급·갱신
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:3000
+}
