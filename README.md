@@ -137,6 +137,22 @@ bash linux/install.sh
 - 그 밖에 사진 처리(sharp), 메일(nodemailer) 같은 라이브러리를 써요. 버전은 관리자 페이지 *보안·소식*에서 볼 수 있어요.
 - Windows 런처는 이 Node.js를 **포터블**로 받아서 써요. **업데이트** 버튼이 서버 파일과 Node.js를 함께 최신으로 올려요.
 
+## 🙏 사용한 오픈소스
+
+이 프로젝트는 훌륭한 오픈소스 위에 만들어졌어요. 만든 분들께 감사드려요.
+
+| | |
+|---|---|
+| 서버 런타임 | [Node.js](https://github.com/nodejs/node) (MIT) |
+| 웹 서버·실시간 | [Express](https://github.com/expressjs/express) (MIT) · [Socket.IO](https://github.com/socketio/socket.io) (MIT) |
+| 사진 처리 | [sharp](https://github.com/lovell/sharp) (Apache-2.0, libvips LGPL-3.0+) |
+| 그 밖의 라이브러리 | [nodemailer](https://github.com/nodemailer/nodemailer) · [node-postgres](https://github.com/brianc/node-postgres) · [yaml](https://github.com/eemeli/yaml) · [proxy-addr](https://github.com/jshttp/proxy-addr) · [AWS SDK for JS](https://github.com/aws/aws-sdk-js-v3) |
+| 터널(선택) | [cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0) |
+| 런처 빌드 | [PyInstaller](https://github.com/pyinstaller/pyinstaller) · Python · tkinter |
+| 글꼴 | [Inter](https://github.com/rsms/inter) (관리자 페이지 숫자, SIL OFL) · [Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL) |
+
+간접 의존성까지의 **전체 목록과 라이선스는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)** 에 있어요. 화면·지도·글꼴 자료(MapLibre, Leaflet, OpenStreetMap 등)의 표기는 누여랑 앱의 *설정 → 앱 정보 → 오픈소스 라이선스*에서 볼 수 있어요.
+
 ## 📜 이용 조건
 
 **비상업적 용도로만** 쓸 수 있어요 — 가족·친구 모임 같은 개인 사용은 괜찮아요.
