@@ -77,7 +77,11 @@ bash linux/install.sh
 | 방식 | 언제 | 필요한 것 |
 |---|---|---|
 | **같은 와이파이에서만** | 집 안 가족끼리 쓸 때 (가장 간단) | 없음 |
-| **밖에서도 — Cloudflare Tunnel** | 여행 중에도 접속하고 싶을 때 | 내 도메인 + 터널 토큰, 공유기 포트 개방은 필요 없어요 |
+| **밖에서도 — Cloudflare Tunnel** | 여행 중에도 접속하고 싶을 때 (런처가 바로 지원) | 내 도메인 + 터널 토큰, 공유기 포트 개방은 필요 없어요 |
+| **Tailscale** (VPN) | 도메인 없이 가족끼리 안전하게 | 접속하는 기기에 Tailscale 앱 |
+| **Tailscale Funnel · 포트포워딩+DDNS · ZeroTier · 공유기 VPN** | 상황에 따라 | [외부 접속 안내서](docs/external-access.md)에서 비교해 보세요 |
+
+👉 **단계별 설명과 비교표: [밖에서도 접속하기 — 외부 접속 안내서](docs/external-access.md)**
 
 ## 🔐 안전성 — 어떻게 믿을 수 있나요?
 
