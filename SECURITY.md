@@ -11,10 +11,11 @@
 - GitHub 빌드 증명으로 소스에서 빌드됐는지 확인할 수 있어요:
   `gh attestation verify NuyeorangHostLauncher.exe -R jh-code-works/nuyeorang-launcher`
 
-## 런처가 내려받는 것
+## 런처·Docker가 내려받는 것
 
 | 대상 | 주소 | 확인 방법 |
 |---|---|---|
 | Node.js | nodejs.org | 공식 SHASUMS256.txt의 SHA-256 |
 | 서버 번들 | nuyeorang.com/api/private-bundle | manifest의 **공식 서명**(ECDSA P-256, 내장 공개키) + zip SHA-256 |
 | cloudflared (터널 모드) | github.com/cloudflare/cloudflared | HTTPS |
+| 사설 서버 Docker 이미지 (표준) | ghcr.io/jh-code-works/nuyeorang-private | 이미지 주소가 `docker-compose.yml`에 적힌 것과 같은지 확인. 다른 곳에서 받은 이미지·compose로 바꾸지 마세요 |
