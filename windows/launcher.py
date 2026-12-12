@@ -13,8 +13,10 @@ import socket
 import subprocess
 import sys
 import threading
+import uuid
 import time
 import tkinter as tk
+import urllib.error
 import urllib.request
 import webbrowser
 import winreg
@@ -23,13 +25,15 @@ from datetime import datetime
 from tkinter import filedialog, messagebox, ttk
 
 import sigverify
+import ui
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 # 서버 번들(nuyeorang-server-portable.zip + manifest.json)을 올려 둔 주소. 끝에 / 없이.
 # 공식 서버가 DATA_DIR/private-bundle 에서 내려줌 (server/privateBundle.js). 번들은 `node scripts/build-portable.mjs` 로 만든다.
 BUNDLE_BASE = os.environ.get("NUY_BUNDLE_BASE", "https://nuyeorang.com/api/private-bundle")
 # ☕ 개발자 선택 후원 링크 (https:// 로 시작하는 것만 보임, 모두 비어 있으면 후원 줄 자체를 숨김)
 DONATE = {"PayPal": "", "토스": "", "카카오페이": ""}
+REPORT_URL = os.environ.get("NUY_REPORT_URL", "https://nuyeorang.com/api/operator-report")
 NODE_SHASUMS = "https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt"
 NODE_DIST = "https://nodejs.org/dist/latest-v24.x/"
 CLOUDFLARED_URL = "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"
@@ -48,7 +52,7 @@ CLOUDFLARED = os.path.join(BASE, "cloudflared.exe")
 NODE_EXE = os.path.join(NODE_DIR, "node.exe")
 
 DEFAULT_CFG = {"port": 3800, "allow_signup": False, "mode": "local", "domain": "",
-               "tunnel_token": "", "agreed": False, "autostart": False, "telemetry": True}
+               "tunnel_token": "", "agreed": False, "autostart": False, "telemetry": True, "report_id": ""}
 
 NOTICE = (
     "누여랑 사설 서버 이용 안내\n\n"
@@ -131,8 +135,8 @@ class Launcher(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"누여랑 사설 서버 v{APP_VERSION}")
-        self.geometry("640x640")
-        self.minsize(560, 560)
+        self.geometry("780x820")
+        self.minsize(720, 740)
         os.makedirs(BASE, exist_ok=True)
         os.makedirs(LOG_DIR, exist_ok=True)
         self.cfg = dict(DEFAULT_CFG)
@@ -155,26 +159,50 @@ class Launcher(tk.Tk):
 
     # ── UI ──
     def _build_ui(self):
-        pad = {"padx": 12, "pady": 4}
-        top = ttk.LabelFrame(self, text="상태")
-        top.pack(fill="x", **pad)
+        self.configure(bg=ui.C["bg"])
+        root = tk.Frame(self, bg=ui.C["bg"])
+        root.pack(fill="both", expand=True, padx=22, pady=(16, 14))
+
+        # 머리글: 로고 + 제목 + 상태
+        head = tk.Frame(root, bg=ui.C["bg"])
+        head.pack(fill="x")
+        logo = tk.Canvas(head, width=44, height=44, bg=ui.C["bg"], highlightthickness=0)
+        ui._rrect(logo, 1, 1, 43, 43, 14, fill=ui.C["yellow"], outline="")
+        logo.create_text(22, 22, text="누", font=ui.font(16, "bold"), fill="#2b2410")
+        logo.pack(side="left")
+        titles = tk.Frame(head, bg=ui.C["bg"])
+        titles.pack(side="left", padx=12)
+        ui.label(titles, "누여랑 사설 서버", 17, "bold").pack(anchor="w")
+        ui.label(titles, f"런처 v{APP_VERSION}", 9, fg=ui.C["sub"]).pack(anchor="w")
+        self.chip = ui.Chip(head)
+        self.chip.pack(side="right")
+
+        # 상태 카드: 주소 + 주요 버튼
+        card = ui.Card(root, pad=18)
+        card.pack(fill="x", pady=(14, 10))
+        b = card.body
         self.v_status = tk.StringVar(value="확인 중…")
         self.v_url = tk.StringVar()
-        ttk.Label(top, textvariable=self.v_status, font=("", 12, "bold")).pack(anchor="w", padx=8, pady=(6, 0))
-        ttk.Label(top, textvariable=self.v_url, foreground="#1a5fb4").pack(anchor="w", padx=8, pady=(0, 6))
+        self.lbl_state = ui.label(b, "", 11, "bold", bg=ui.C["card"], textvariable=self.v_status)
+        self.lbl_state.pack(anchor="w")
+        self.lbl_url = ui.label(b, "", 15, "bold", bg=ui.C["card"], textvariable=self.v_url, fg=ui.C["ink"])
+        self.lbl_url.pack(anchor="w", pady=(2, 12))
+        btns = tk.Frame(b, bg=ui.C["card"])
+        btns.pack(fill="x")
+        self.b_start = ui.Pill(btns, "▶  서버 시작", self.click_start, "dark", size=11, padx=24, pady=10)
+        self.b_stop = ui.Pill(btns, "■  중지", lambda: self.run_bg(self.do_stop), "outline", size=11, padx=20, pady=10)
+        self.b_admin = ui.Pill(btns, "관리자 페이지", self.open_admin, "yellow", size=11, padx=20, pady=10)
+        self.b_open = ui.Pill(btns, "내 서버 열기", self.open_url, "outline", size=10)
+        self.b_copy = ui.Pill(btns, "초대용 주소 복사", self.copy_url, "outline", size=10)
+        for w in (self.b_start, self.b_stop, self.b_admin):
+            w.pack(side="left", padx=(0, 8))
+        self.b_copy.pack(side="right")
+        self.b_open.pack(side="right", padx=(0, 8))
 
-        row = ttk.Frame(self)
-        row.pack(fill="x", **pad)
-        self.b_start = ttk.Button(row, text="▶ 서버 시작", command=self.click_start)
-        self.b_stop = ttk.Button(row, text="■ 중지", command=lambda: self.run_bg(self.do_stop))
-        self.b_open = ttk.Button(row, text="내 서버 열기", command=self.open_url)
-        for b in (self.b_start, self.b_stop, self.b_open):
-            b.pack(side="left", padx=(0, 6))
-        self.b_copy = ttk.Button(row, text="초대용 주소 복사", command=self.copy_url)
-        self.b_copy.pack(side="left")
-
-        cfg = ttk.LabelFrame(self, text="설정")
-        cfg.pack(fill="x", **pad)
+        # 설정 카드
+        cfg = ui.Card(root, pad=18)
+        cfg.pack(fill="x", pady=(0, 10))
+        c = cfg.body
         self.v_mode = tk.StringVar(value=self.cfg["mode"])
         self.v_port = tk.StringVar(value=str(self.cfg["port"]))
         self.v_domain = tk.StringVar(value=self.cfg["domain"])
@@ -182,48 +210,57 @@ class Launcher(tk.Tk):
         self.v_signup = tk.BooleanVar(value=self.cfg["allow_signup"])
         self.v_auto = tk.BooleanVar(value=self.cfg["autostart"])
         self.v_tele = tk.BooleanVar(value=self.cfg["telemetry"])
-        ttk.Radiobutton(cfg, text="같은 와이파이에서만 쓰기 (가장 간단)", variable=self.v_mode, value="local",
-                        command=self.toggle).grid(row=0, column=0, columnspan=2, sticky="w", padx=8, pady=2)
-        ttk.Radiobutton(cfg, text="밖에서도 쓰기 — Cloudflare Tunnel (포트 개방 불필요)", variable=self.v_mode,
-                        value="tunnel", command=self.toggle).grid(row=1, column=0, columnspan=2, sticky="w", padx=8)
-        self.e_domain = ttk.Entry(cfg, textvariable=self.v_domain, width=36)
-        self.e_token = ttk.Entry(cfg, textvariable=self.v_token, width=36, show="•")
-        ttk.Label(cfg, text="  내 도메인(예: trip.example.com)").grid(row=2, column=0, sticky="w", padx=8)
-        self.e_domain.grid(row=2, column=1, sticky="w")
-        ttk.Label(cfg, text="  터널 토큰").grid(row=3, column=0, sticky="w", padx=8)
-        self.e_token.grid(row=3, column=1, sticky="w", pady=(0, 4))
-        ttk.Label(cfg, text="포트").grid(row=4, column=0, sticky="w", padx=8)
-        ttk.Entry(cfg, textvariable=self.v_port, width=8).grid(row=4, column=1, sticky="w")
-        ttk.Checkbutton(cfg, text="누구나 회원가입 허용 (끄면 초대받은 사람만)", variable=self.v_signup)\
-            .grid(row=5, column=0, columnspan=2, sticky="w", padx=8, pady=2)
-        ttk.Checkbutton(cfg, text="Windows 시작 시 자동 실행", variable=self.v_auto)\
-            .grid(row=6, column=0, columnspan=2, sticky="w", padx=8)
-        ttk.Checkbutton(cfg, text="익명 설치 통계 보내기 (설치 ID·버전만, 주소·개인정보 없음)", variable=self.v_tele).grid(
-            row=7, column=0, columnspan=2, sticky="w", padx=8)
-        ttk.Button(cfg, text="설정 저장", command=self.save_cfg).grid(row=8, column=0, sticky="w", padx=8, pady=6)
+        top = tk.Frame(c, bg=ui.C["card"])
+        top.pack(fill="x")
+        ui.label(top, "접속 방식", 11, "bold", bg=ui.C["card"]).pack(side="left")
+        ui.Segmented(top, [("local", "같은 와이파이만"), ("tunnel", "밖에서도 (Cloudflare)")], self.v_mode, self.toggle, bg=ui.C["card"]).pack(side="right")
+        grid = tk.Frame(c, bg=ui.C["card"])
+        grid.pack(fill="x", pady=(12, 0))
+        grid.columnconfigure(1, weight=1)
+        self.e_domain, self.e_token = ui.entry(grid, self.v_domain, 34), ui.entry(grid, self.v_token, 34, show="•")
+        ui.label(grid, "내 도메인", 10, fg=ui.C["sub"], bg=ui.C["card"]).grid(row=0, column=0, sticky="w", pady=3)
+        self.e_domain.grid(row=0, column=1, sticky="ew", padx=(12, 0), pady=3, ipady=4)
+        ui.label(grid, "터널 토큰", 10, fg=ui.C["sub"], bg=ui.C["card"]).grid(row=1, column=0, sticky="w", pady=3)
+        self.e_token.grid(row=1, column=1, sticky="ew", padx=(12, 0), pady=3, ipady=4)
+        ui.label(grid, "포트", 10, fg=ui.C["sub"], bg=ui.C["card"]).grid(row=2, column=0, sticky="w", pady=3)
+        ui.entry(grid, self.v_port, 8).grid(row=2, column=1, sticky="w", padx=(12, 0), pady=3, ipady=4)
+        checks = tk.Frame(c, bg=ui.C["card"])
+        checks.pack(fill="x", pady=(8, 0))
+        ui.check(checks, "누구나 회원가입 허용 (끄면 초대받은 사람만)", self.v_signup, ui.C["card"]).pack(anchor="w")
+        ui.check(checks, "Windows 시작 시 자동 실행", self.v_auto, ui.C["card"]).pack(anchor="w")
+        ui.check(checks, "익명 설치 통계 보내기 (설치 ID·버전만, 주소·개인정보 없음)", self.v_tele, ui.C["card"]).pack(anchor="w")
+        ui.Pill(c, "설정 저장", self.save_cfg, "outline", size=10).pack(anchor="w", pady=(10, 0))
         self.toggle()
 
-        tools = ttk.Frame(self)
-        tools.pack(fill="x", **pad)
-        ttk.Button(tools, text="백업(zip)", command=lambda: self.run_bg(self.do_backup)).pack(side="left", padx=(0, 6))
-        ttk.Button(tools, text="업데이트", command=lambda: self.run_bg(self.do_update)).pack(side="left", padx=(0, 6))
-        ttk.Button(tools, text="서버 파일 직접 선택", command=self.pick_bundle).pack(side="left", padx=(0, 6))
-        ttk.Button(tools, text="데이터 폴더", command=lambda: os.startfile(DATA_DIR if os.path.isdir(DATA_DIR) else BASE)).pack(side="left")
+        # 도구 줄
+        tools = tk.Frame(root, bg=ui.C["bg"])
+        tools.pack(fill="x", pady=(0, 10))
+        for text, cmd in (("백업(zip)", lambda: self.run_bg(self.do_backup)), ("업데이트", lambda: self.run_bg(self.do_update)),
+                          ("서버 파일 직접 선택", self.pick_bundle),
+                          ("데이터 폴더", lambda: os.startfile(DATA_DIR if os.path.isdir(DATA_DIR) else BASE))):
+            ui.Pill(tools, text, cmd, "ghost", size=10, padx=14, pady=7).pack(side="left", padx=(0, 4))
+        ui.Pill(tools, "✉  문의·버그 보내기", self.open_report, "yellow", size=10, padx=16, pady=7).pack(side="right")
 
-        self.bar = ttk.Progressbar(self, mode="determinate")
-        self.bar.pack(fill="x", **pad)
-        self.logbox = tk.Text(self, height=12, state="disabled", font=("Consolas", 9), bg="#111", fg="#ddd")
-        self.logbox.pack(fill="both", expand=True, **pad)
+        self.bar = ui.Bar(root)
+        self.bar.pack(fill="x", pady=(0, 8))
+
+        # 로그 카드 (어두운 둥근 카드)
+        logc = ui.Card(root, bg=ui.C["log_bg"], pad=12, border=False)
+        logc.pack(fill="both", expand=True)
+        self.logbox = tk.Text(logc.body, height=7, state="disabled", font=("Consolas", 9), bg=ui.C["log_bg"], fg=ui.C["log_fg"],
+                              relief="flat", highlightthickness=0, wrap="word", insertbackground=ui.C["log_fg"])
+        self.logbox.pack(fill="both", expand=True)
+        self.logbox.tag_configure("dim", foreground=ui.C["log_dim"])
 
         # ☕ 선택 후원 — 링크가 있을 때만 맨 아래에 작고 조용하게 한 줄
         links = [(n, u) for n, u in DONATE.items() if u.startswith("https://")]
         if links:
-            row = ttk.Frame(self)
-            row.pack(fill="x", padx=12, pady=(0, 8))
-            tk.Label(row, text="☕ 누여랑이 도움이 되었다면 개발자에게 커피 한 잔 선물해 보세요 (안 하셔도 괜찮아요)",
-                     fg="#777777", font=("", 9)).pack(side="left")
+            row = tk.Frame(root, bg=ui.C["bg"])
+            row.pack(fill="x", pady=(8, 0))
+            ui.label(row, "☕ 누여랑이 도움이 되었다면 개발자에게 커피 한 잔 선물해 보세요 (안 하셔도 괜찮아요)", 9, fg=ui.C["mute"]).pack(side="left")
             for name, url in links:
-                lb = tk.Label(row, text=name, fg="#1a5fb4", cursor="hand2", font=("", 9, "underline"))
+                lb = ui.label(row, name, 9, fg=ui.C["sub"], cursor="hand2")
+                lb.configure(font=("Malgun Gothic", 9, "underline"))
                 lb.pack(side="left", padx=(10, 0))
                 lb.bind("<Button-1>", lambda _e, u=url: webbrowser.open(u))
 
@@ -235,6 +272,52 @@ class Launcher(tk.Tk):
         st = "normal" if self.v_mode.get() == "tunnel" else "disabled"
         self.e_domain.config(state=st)
         self.e_token.config(state=st)
+
+    def open_admin(self):
+        webbrowser.open(f"http://localhost:{int(self.cfg['port']) + 1}/")
+
+    # ── 문의·버그 보내기 ──
+    def open_report(self):
+        ui.open_report_dialog(self, self.send_report, APP_VERSION)
+
+    def send_report(self, kind, message, contact, include_diag, done):
+        def work():
+            try:
+                if not self.cfg.get("report_id"):
+                    self.cfg["report_id"] = str(uuid.uuid4())
+                    self.write_cfg()
+                body = {"id": self.cfg["report_id"], "type": kind, "message": message, "contact": contact,
+                        "v": self.app_version() or APP_VERSION, "os": "win32", "node": "launcher " + APP_VERSION}
+                if include_diag:
+                    body["diagnostics"] = self.diagnostics()
+                req = urllib.request.Request(REPORT_URL, data=json.dumps(body).encode(), method="POST",
+                                             headers={"Content-Type": "application/json", "User-Agent": UA})
+                try:
+                    with urllib.request.urlopen(req, timeout=15) as r:
+                        ok = r.status in (201, 204)
+                    done(ok, "보냈어요. 고맙습니다!" if ok else "지금은 보낼 수 없어요.")
+                except urllib.error.HTTPError as e:
+                    done(False, "오늘 보낼 수 있는 횟수를 넘었어요. 내일 다시 보내 주세요." if e.code == 429 else "지금은 보낼 수 없어요. 잠시 후 다시 해 주세요.")
+            except Exception:  # noqa: BLE001
+                done(False, "인터넷에 연결되어 있지 않거나 공식 서버에 닿지 않아요.")
+        threading.Thread(target=work, daemon=True).start()
+
+    def diagnostics(self):
+        """문의에 붙일 진단 정보: 런처·서버 버전, 최근 서버 로그 (이메일·IP·경로·긴 토큰은 지움)"""
+        lines = [f"launcher {APP_VERSION} / server {self.app_version() or '-'} / mode {self.cfg['mode']}"]
+        try:
+            with open(os.path.join(LOG_DIR, "node.log"), "rb") as f:
+                f.seek(0, os.SEEK_END)
+                f.seek(max(0, f.tell() - 3000))
+                lines += f.read().decode("utf-8", "replace").splitlines()[-25:]
+        except OSError:
+            pass
+        text = "\n".join(lines)
+        text = re.sub(r"[\w.+-]+@[\w-]+\.[\w.-]+", "<email>", text)
+        text = re.sub(r"\b[A-Za-z0-9_\-]{32,}\b", "<token>", text)
+        text = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", "<ip>", text)
+        text = re.sub(r"[A-Za-z]:[\\/][^\s\"')]+", "<path>", text)
+        return text[-5000:]
 
     # ── 공통 ──
     def log(self, msg):
@@ -344,15 +427,15 @@ class Launcher(tk.Tk):
     def refresh(self):
         run = self.running()
         if run:
-            self.v_status.set(f"● 실행 중 (서버 v{self.app_version()})")
+            self.chip.set(f"실행 중 · 서버 v{self.app_version()}", ui.C["green"])
+            self.v_status.set("내 서버 주소")
             self.v_url.set(self.public_url())
         else:
-            self.v_status.set("○ 꺼져 있음" if self.installed() else "○ 아직 설치 전 — '서버 시작'을 누르면 자동 설치돼요")
+            self.chip.set("꺼져 있음" if self.installed() else "설치 전", ui.C["mute"])
+            self.v_status.set("서버가 꺼져 있어요" if self.installed() else "처음이라면 '서버 시작'을 누르세요 — 필요한 것을 자동으로 설치해요")
             self.v_url.set("")
-        self.b_start.config(state="disabled" if run else "normal")
-        self.b_stop.config(state="normal" if run else "disabled")
-        self.b_open.config(state="normal" if run else "disabled")
-        self.b_copy.config(state="normal" if run else "disabled")
+        for btn, on in ((self.b_start, not run), (self.b_stop, run), (self.b_admin, run), (self.b_open, run), (self.b_copy, run)):
+            btn.config(state="normal" if on else "disabled")
 
     def tick(self):
         self.refresh()
@@ -454,7 +537,8 @@ class Launcher(tk.Tk):
                    PUBLIC_URL=self.public_url() if tunnel else f"http://{lan_ip()}:{port}",
                    ALLOW_SIGNUP="true" if self.cfg["allow_signup"] else "false",
                    TRUST_CF="true" if tunnel else "false",
-                   TELEMETRY="on" if self.cfg.get("telemetry", True) else "off")
+                   TELEMETRY="on" if self.cfg.get("telemetry", True) else "off",
+                   ADMIN_PORT=str(port + 1))
         self.log(f"서버를 시작해요 (포트 {port})…")
         self.spawn("node", [NODE_EXE, "--disable-warning=ExperimentalWarning", "server/index.js"], APP_DIR, env)
         for _ in range(40):
@@ -530,5 +614,15 @@ class Launcher(tk.Tk):
         self.destroy()
 
 
+def enable_dpi():
+    """고해상도 화면에서 글자가 흐리지 않게"""
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 if __name__ == "__main__":
+    enable_dpi()
     Launcher().mainloop()

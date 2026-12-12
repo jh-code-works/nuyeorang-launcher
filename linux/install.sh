@@ -89,6 +89,7 @@ for _ in $(seq 1 30); do
   curl -fsS "http://127.0.0.1:$PORT/api/health" >/dev/null 2>&1 && break; sleep 1
 done
 say "✅ 완료"
+echo "관리자 페이지(집 내부망 전용): http://$IP:3801"
 echo "접속 주소: $PUBLIC   (이 컴퓨터에서는 http://localhost:$PORT)"
 echo "처음 가입한 계정이 호스트(관리자)가 돼요."
 echo "관리: $DIR/nuyeorang.sh start|stop|update|backup|logs|status"
